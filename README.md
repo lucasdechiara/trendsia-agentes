@@ -40,15 +40,18 @@ A jornada é estruturada em **8 desafios progressivos** que compõem este portf�
 ## 📂 Estrutura do Repositório
 
 ```text
-├── desafio-p0-primeiro-fluxo-llm/      # Integração base, logs e cálculo de custo
-├── desafio-p1-analise-viabilidade/     # Memorando técnico e benchmarks
-├── desafio-p2-pipeline-rag/            # Recuperação aumentada por geração e avaliações
-├── desafio-p3a1-reflexao/              # Padrão Reflection com métricas de custo/benefício
-├── desafio-p3a2-ferramentas/           # Function calling e governança humana
-├── desafio-p3a3-planejamento/          # Checkpoints e circuit breaker
-├── desafio-p3b-multiagentes/           # Arquitetura multiagente colaborativa
-├── desafio-p4-produto-final/           # Aplicação em produção e documentação
+├── p0-primeiro-fluxo-llm/              # Integração base, logs e cálculo de custo
+├── p1-analise-viabilidade/             # Memorando técnico e benchmarks
+├── p2-rag-recuperacao-contexto/        # Recuperação aumentada por geração e avaliações
+├── p3a-1-autoavaliacao-reflexao/       # Padrão Reflection com métricas de custo/benefício
+├── p3a-2-uso-ferramentas/              # Function calling e governança humana
+├── p3a-3-planejamento-retomada/        # Checkpoints e circuit breaker
+├── p3b-sistema-multiagente/            # Arquitetura multiagente colaborativa
+├── p4-produto-producao/                # Aplicação em produção e documentação
+├── .env.example                        # Modelo de variáveis de ambiente
+├── .gitattributes                      # Padronização de quebras de linha (LF)
 ├── .gitignore                          # Proteção de chaves (.env) e ambientes virtuais
+├── requirements.txt                    # Dependências base do projeto
 └── README.md                           # Documentação principal do portfólio
 ```
 
@@ -74,7 +77,7 @@ Cada pasta de desafio contém seu próprio `README.md` com instruções específ
 
 2. **Acesse a pasta do desafio desejado e crie um ambiente virtual:**
    ```bash
-   cd desafio-p0-primeiro-fluxo-llm
+   cd p0-primeiro-fluxo-llm
    python -m venv venv
    
    # No Windows:

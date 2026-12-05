@@ -1,1 +1,2 @@
+# Comando para instruir o Git a converter arquivos (LF - Line Feed - padrão Linux/macOS) ao enviá-los ao repositório remoto, sem alterar os arquivos locais para (CRLF - Carriage Return + Line Feed - padrão Windows)
 * text=auto eol=lf

@@ -11,6 +11,10 @@ env/
 __pycache__/
 *.py[cod]
 
+# Bancos de dados locais e vector stores
+*.sqlite3
+chroma_db/
+
 # Configurações de IDE
 .vscode/
 .idea/

@@ -1,70 +1,48 @@
-import os
-import httpx
-import openai
-import gradio as gr
-from dotenv import load_dotenv
+import sys
 from pathlib import Path
+import gradio as gr
 
-# Carrega variáveis do .env local (se existir) ou das variáveis de ambiente do Docker
-env_path = Path(__file__).resolve().parent.parent / ".env"
-load_dotenv(dotenv_path=env_path)
+# Garante que os modulos irmaos em src/ sejam encontrados independente do diretorio de execucao
+SRC_DIR = Path(__file__).resolve().parent
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
-BASE_URL = os.getenv("LLM_API_URL", "https://llm-internal.softex:9001/v1")
-MODELO = os.getenv("LLM_MODEL", "qwen3.5:9b-q4_K_M")
-API_KEY = os.getenv("LLM_API_KEY", "anything")
-VERIFY_SSL = os.getenv("VERIFY_SSL", "false").lower() == "true"
+from config import carregar_configuracoes
+from input_handler import extrair_e_validar_entrada
+from llm_client import LLMService
 
-# Cliente compatível com OpenAI apontando para a LLM institucional com SSL autoassinado
-client = openai.OpenAI(
-    base_url=BASE_URL,
-    api_key=API_KEY,
-    http_client=httpx.Client(verify=VERIFY_SSL),
-    timeout=300,
-)
+settings = carregar_configuracoes()
+llm_service = LLMService(settings)
 
 
-def resumir_noticia(texto_colado: str, arquivo_txt) -> str:
-    """Lê o texto colado ou do arquivo .txt enviado e solicita o resumo ao LLM institucional."""
-    conteudo = ""
+def processar_noticia(texto_colado: str, arquivo_txt) -> str:
+    """Orquestra a validacao da entrada e a chamada ao servico LLM."""
+    texto_valido, feedback = extrair_e_validar_entrada(texto_colado, arquivo_txt)
 
-    if arquivo_txt is not None:
-        with open(arquivo_txt.name, "r", encoding="utf-8") as f:
-            conteudo = f.read().strip()
-    elif texto_colado and texto_colado.strip():
-        conteudo = texto_colado.strip()
+    # Se texto_valido estiver vazio, feedback contem a mensagem de erro de validacao
+    if not texto_valido:
+        return feedback
 
-    if not conteudo:
-        return "Aviso: Cole o texto da notícia ou envie um arquivo .txt antes de gerar o resumo."
-
-    prompt_sistema = (
-        "Você é um analista objetivo especializado em sintetizar notícias. "
-        "Resuma o texto fornecido em português seguindo exatamente esta estrutura:\n"
-        "- Manchete em 1 linha\n"
-        "- 3 pontos-chave (fatos e números principais)\n"
-        "- Impacto ou contexto geral"
-    )
-
-    response = client.chat.completions.create(
-        model=MODELO,
-        messages=[
-            {"role": "system", "content": prompt_sistema},
-            {"role": "user", "content": f"Resuma a seguinte notícia:\n\n{conteudo}"},
-        ],
-        temperature=0.3,
-    )
-    return response.choices[0].message.content
+    resumo = llm_service.gerar_resumo(texto_valido)
+    return f"{feedback}{resumo}"
 
 
-# Interface web na porta 8080 para evitar EOFError do input() no container
 interface = gr.Interface(
-    fn=resumir_noticia,
+    fn=processar_noticia,
     inputs=[
-        gr.Textbox(lines=10, label="Cole o texto da notícia aqui", placeholder="Cole a matéria completa..."),
+        gr.Textbox(
+            lines=10,
+            label="Cole o texto da noticia aqui",
+            placeholder="Cole a materia completa (minimo 30 caracteres)...",
+        ),
         gr.File(label="Ou envie um arquivo .txt", file_types=[".txt"]),
     ],
-    outputs=gr.Textbox(lines=12, label="Resumo Estruturado"),
-    title="Resumidor de Notícias — TrendsIA (P0)",
-    description="Cole o texto de uma notícia ou envie um arquivo .txt para gerar um resumo executivo via LLM institucional.",
+    outputs=gr.Textbox(lines=14, label="Resumo Estruturado / Diagnostico"),
+    title="Resumidor de Noticias — TrendsIA (P0 - Nivel Intermediario)",
+    description=(
+        "Cole o texto de uma noticia ou envie um arquivo .txt para gerar um resumo "
+        "estruturado via LLM institucional com validacao de entrada e tratamento de falhas."
+    ),
 )
 
 if __name__ == "__main__":

@@ -1,55 +1,40 @@
 import os
-import sys
-import requests
-import urllib3
+import httpx
+import openai
+import gradio as gr
 from dotenv import load_dotenv
+from pathlib import Path
 
-# Carrega as variáveis do arquivo .env para o ambiente
-load_dotenv()
+# Carrega variáveis do .env local (se existir) ou das variáveis de ambiente do Docker
+env_path = Path(__file__).resolve().parent.parent / ".env"
+load_dotenv(dotenv_path=env_path)
 
-# Suprime avisos de certificado SSL autoassinado no ambiente institucional
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+BASE_URL = os.getenv("LLM_API_URL", "https://llm-internal.softex:9001/v1")
+MODELO = os.getenv("LLM_MODEL", "qwen3.5:9b-q4_K_M")
+API_KEY = os.getenv("LLM_API_KEY", "anything")
+VERIFY_SSL = os.getenv("VERIFY_SSL", "false").lower() == "true"
 
-
-def ler_entrada_usuario() -> str:
-    """Captura o texto da notícia a partir de um arquivo .txt ou colado no terminal."""
-    print("=== Resumidor de Notícias (P0 - Nível Básico) ===")
-    print("Escolha como deseja fornecer a notícia:")
-    print("1 - Ler de um arquivo .txt")
-    print("2 - Colar o texto diretamente no terminal")
-    opcao = input("Opção (1 ou 2): ").strip()
-
-    if opcao == "1":
-        caminho = input("Informe o caminho do arquivo .txt (ex: exemplos/noticia_exemplo.txt): ").strip()
-        with open(caminho, "r", encoding="utf-8") as arquivo:
-            return arquivo.read().strip()
-
-    elif opcao == "2":
-        print("\nCole o texto da notícia abaixo.")
-        print("Quando terminar, pressione Enter, digite FIM em uma linha isolada e pressione Enter novamente:\n")
-        linhas = []
-        while True:
-            linha = input()
-            if linha.strip().upper() == "FIM":
-                break
-            linhas.append(linha)
-        return "\n".join(linhas).strip()
-
-    else:
-        print("Opção inválida. Encerrando.")
-        sys.exit(1)
+# Cliente compatível com OpenAI apontando para a LLM institucional com SSL autoassinado
+client = openai.OpenAI(
+    base_url=BASE_URL,
+    api_key=API_KEY,
+    http_client=httpx.Client(verify=VERIFY_SSL),
+    timeout=300,
+)
 
 
-def gerar_resumo(texto_noticia: str) -> str:
-    """Envia a notícia para o LLM institucional e retorna o resumo estruturado."""
-    api_url = os.getenv("LLM_API_URL", "https://llm-internal.softex:9001/v1/chat/completions")
-    modelo = os.getenv("LLM_MODEL", "default")
-    api_key = os.getenv("LLM_API_KEY", "")
-    verify_ssl = os.getenv("VERIFY_SSL", "false").lower() == "true"
+def resumir_noticia(texto_colado: str, arquivo_txt) -> str:
+    """Lê o texto colado ou do arquivo .txt enviado e solicita o resumo ao LLM institucional."""
+    conteudo = ""
 
-    headers = {"Content-Type": "application/json"}
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
+    if arquivo_txt is not None:
+        with open(arquivo_txt.name, "r", encoding="utf-8") as f:
+            conteudo = f.read().strip()
+    elif texto_colado and texto_colado.strip():
+        conteudo = texto_colado.strip()
+
+    if not conteudo:
+        return "Aviso: Cole o texto da notícia ou envie um arquivo .txt antes de gerar o resumo."
 
     prompt_sistema = (
         "Você é um analista objetivo especializado em sintetizar notícias. "
@@ -59,36 +44,31 @@ def gerar_resumo(texto_noticia: str) -> str:
         "- Impacto ou contexto geral"
     )
 
-    payload = {
-        "model": modelo,
-        "messages": [
+    response = client.chat.completions.create(
+        model=MODELO,
+        messages=[
             {"role": "system", "content": prompt_sistema},
-            {"role": "user", "content": f"Resuma a seguinte notícia:\n\n{texto_noticia}"}
+            {"role": "user", "content": f"Resuma a seguinte notícia:\n\n{conteudo}"},
         ],
-        "temperature": 0.3,
-        "max_tokens": 500
-    }
-
-    response = requests.post(
-        api_url,
-        headers=headers,
-        json=payload,
-        verify=verify_ssl,
-        timeout=60
+        temperature=0.3,
     )
-    response.raise_for_status()
-
-    dados = response.json()
-    return dados["choices"][0]["message"]["content"]
+    return response.choices[0].message.content
 
 
-def main():
-    noticia = ler_entrada_usuario()
-    print("\nEnviando notícia para o LLM institucional...\n")
-    resumo = gerar_resumo(noticia)
-    print("=== RESUMO GERADO ===")
-    print(resumo)
-
+# Interface web na porta 8080 para evitar EOFError do input() no container
+interface = gr.Interface(
+    fn=resumir_noticia,
+    inputs=[
+        gr.Textbox(lines=10, label="Cole o texto da notícia aqui", placeholder="Cole a matéria completa..."),
+        gr.File(label="Ou envie um arquivo .txt", file_types=[".txt"]),
+    ],
+    outputs=gr.Textbox(lines=12, label="Resumo Estruturado"),
+    title="Resumidor de Notícias — TrendsIA (P0)",
+    description="Cole o texto de uma notícia ou envie um arquivo .txt para gerar um resumo executivo via LLM institucional.",
+)
 
 if __name__ == "__main__":
-    main()
+    interface.launch(
+        server_name="0.0.0.0",
+        server_port=8080,
+    )

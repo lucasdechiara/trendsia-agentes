@@ -1,11 +1,8 @@
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse
 from dotenv import load_dotenv
-
-# Carrega variaveis do .env local (se existir) sem sobrescrever variaveis ja definidas no Docker
-env_path = Path(__file__).resolve().parent.parent / ".env"
-load_dotenv(dotenv_path=env_path)
 
 
 @dataclass(frozen=True)
@@ -19,12 +16,36 @@ class Settings:
     timeout: int
 
 
-def carregar_configuracoes() -> Settings:
-    """Le e valida as variaveis de ambiente obrigatorias."""
+def _validar_url(url: str) -> bool:
+    """Verifica se a URL possui esquema http/https e host valido."""
+    parsed = urlparse(url)
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+
+def carregar_configuracoes(carregar_env: bool = True) -> Settings:
+    """Le e valida estritamente as variaveis de ambiente obrigatorias."""
+    if carregar_env:
+        env_path = Path(__file__).resolve().parent.parent / ".env"
+        load_dotenv(dotenv_path=env_path)
+
     api_url = os.getenv("LLM_API_URL", "https://llm-internal.softex:9001/v1").strip()
     model = os.getenv("LLM_MODEL", "qwen3.5:9b-q4_K_M").strip()
-    api_key = os.getenv("LLM_API_KEY", "anything").strip()
+    api_key = os.getenv("LLM_API_KEY", "").strip()
     verify_ssl = os.getenv("VERIFY_SSL", "false").strip().lower() == "true"
+
+    if not api_url or not _validar_url(api_url):
+        raise ValueError(
+            "Configuracao de acesso invalida ou ausente: "
+            "LLM_API_URL deve ser uma URL valida iniciando com http:// ou https://."
+        )
+
+    if not model:
+        raise ValueError("Configuracao invalida: a variavel LLM_MODEL nao pode estar vazia.")
+
+    if not api_key:
+        raise ValueError(
+            "Credencial ausente: defina a variavel LLM_API_KEY antes de executar a aplicacao."
+        )
 
     timeout_str = os.getenv("LLM_TIMEOUT", "300").strip()
     try:
@@ -33,11 +54,6 @@ def carregar_configuracoes() -> Settings:
             raise ValueError
     except ValueError:
         timeout = 300
-
-    if not api_url:
-        raise ValueError("A variavel LLM_API_URL nao pode estar vazia.")
-    if not model:
-        raise ValueError("A variavel LLM_MODEL nao pode estar vazia.")
 
     return Settings(
         api_url=api_url,

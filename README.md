@@ -26,7 +26,7 @@ A jornada é estruturada em **8 desafios progressivos** que compõem este portf�
 
 | Módulo | Desafio | Foco Técnico & Entrega | Status |
 | :--- | :--- | :--- | :---: |
-| **P0** | **Primeiro fluxo com LLM** | Integração via API em Python, gestão segura de segredos, tratamento de falhas, logs estruturados e estimativa de custo por chamada. | 🟡 Em andamento |
+| **P0** | [**Primeiro fluxo com LLM🔗**](https://github.com/lucasdechiara/trendsia-agentes/tree/main/p0-primeiro-fluxo-llm) | Integração via API em Python, gestão segura de segredos, tratamento de falhas, logs estruturados e estimativa de custo por chamada. | 🟡 Em andamento |
 | **P1** | **Análise de viabilidade** | Estudo comparativo (IA vs. Regra Simples vs. Processo Humano). Entrega: *Memorando técnico com matriz de valor, risco e custo*. | ⚪ Pendente |
 | **P2** | **Recuperação de contexto (RAG)** | Pipeline de busca em base de conhecimento própria com testes cegos, métricas de latência, consumo de tokens e prevenção de alucinações. | ⚪ Pendente |
 | **P3a-1** | **Autoavaliação e reflexão** | Ciclo de crítica e refinamento autônomo do agente com limites de iteração e comprovação financeira (custo vs. ganho). | ⚪ Pendente |

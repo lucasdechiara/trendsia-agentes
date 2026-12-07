@@ -13,6 +13,13 @@
 | **Avançado** | `p0-avancado` | Validação estrita de URL e credencial (`LLM_API_KEY`), distinção de erro de autenticação (`401/403`) vs. modelo indisponível (`404`), logs estruturados de latência, startup resiliente e suíte de testes unitários com `pytest`. |
 
 ---
+### Demonstração da Solução no YouTube
+
+<a href="https://www.youtube.com/watch?v=s0Ti5n02cKg" target="_blank">
+  <img src="https://img.shields.io/badge/YouTube-Assistir%20Demonstra%C3%A7%C3%A3o-red?style=for-the-badge&logo=youtube" alt="Assistir demonstração no YouTube" />
+</a>
+
+---
 
 ## Arquitetura do Projeto
 
@@ -33,7 +40,8 @@ p0-primeiro-fluxo-llm/
 ├── .env.example             # Modelo de variáveis de ambiente (sem credenciais reais)
 ├── Dockerfile               # Receita de empacotamento Linux/AMD64 para o Devel LLM Portal
 ├── requirements.txt         # Dependências do módulo (openai, gradio, python-dotenv, pytest)
-└── README.md                # Documentação técnica completa do módulo
+├── README.md                # Documentação técnica completa do módulo
+└── RELATORIO_EXECUCAO.md    # Documentação da solução, sua evolução, decisões, teste e reflexão final
 ```
 
 ---
